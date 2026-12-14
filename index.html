@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T.I.M Accident Mode</title>
+<meta name="claude:search" content="A step-by-step accident intake tool for a Texas personal injury brand. The injured person checks their safety, picks the type of accident, answers case-specific questions, uploads photos from the camera or gallery, and sends a full case file to a lawyer. Navy, blue and yellow interface with a step rail on desktop, segmented progress on mobile, deadline tracker and evidence checklist, like a premium claim wizard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, assured, on your side — a concierge in a stressful moment.
+   IDEA: a private case dossier that fills itself in, page by page.
+   PICTURE: the working wizard; on desktop a navy dossier spine lists every step.
+   COLOUR and TYPE: navy as the ground of authority, T.I.M blue for action, yellow only for the moments that matter; Poppins titles, Inter text.
+   LAYOUT: spine + page on desktop; on phones a slim header with segmented progress and a floating action bar. */
+:root{color-scheme:light dark;--navy:#0B1A4A;--navy2:#132563;--blue:#1F5BFF;--yel:#FFC72C;--bg:light-dark(#F5F7FB,#080F2A);--surf:light-dark(#FFFFFF,#101A3D);--ink:light-dark(#0B1A4A,#EDF1FF);--mut:light-dark(#5B6684,#A3AED0);--line:light-dark(#E6EAF3,#1F2B55);--tint:light-dark(#F0F4FF,#16224D);--tink:light-dark(#1E46C8,#B3C5FF);--wbg:light-dark(#FFF7E0,#2E260B);--wink:light-dark(#5C4000,#FFE3A3);--rbg:light-dark(#FFF1EF,#33131A);--rink:light-dark(#8F1D1D,#FFC4BD);--sh:0 1px 2px rgba(11,26,74,.04),0 8px 24px rgba(11,26,74,.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--navy);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Poppins,Inter,sans-serif;text-wrap:balance;margin:0;letter-spacing:-.015em}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{min-height:100dvh;display:flex;justify-content:center;align-items:center;background:radial-gradient(900px 520px at 85% -10%,rgba(31,91,255,.55),transparent 60%),radial-gradient(700px 500px at -10% 110%,rgba(31,91,255,.35),transparent 60%),var(--navy)}
+.app{width:100%;height:100dvh;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden;position:relative}
+@media(min-width:900px){.stage{padding:32px}.app{max-width:1120px;height:min(860px,calc(100dvh - 64px));border-radius:30px;grid-template-columns:330px minmax(0,1fr);box-shadow:0 40px 100px rgba(3,8,30,.55)}}
+.spine{display:none;background:var(--navy);color:#fff;padding:30px 26px;flex-direction:column;gap:26px;position:relative;overflow:hidden}
+.spine::after{content:"";position:absolute;right:-120px;bottom:-120px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(31,91,255,.45),transparent 70%)}
+@media(min-width:900px){.spine{display:flex}}
+.word{font:800 14px/1.02 Poppins,sans-serif;letter-spacing:.01em;color:#fff}.word span{color:var(--yel);font-size:18px}
+.spine .kick{font-size:13px;color:#AFC0F5;margin-top:4px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;position:relative;z-index:1}
+.steps li{display:flex;align-items:center;gap:14px;padding:9px 0;font-size:14.5px;color:#8E9CC9;position:relative}
+.steps li::before{content:"";position:absolute;left:13px;top:34px;bottom:-10px;width:2px;background:rgba(255,255,255,.1)}.steps li:last-child::before{display:none}
+.steps i{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.18);display:grid;place-items:center;font:600 12px Poppins,sans-serif;font-style:normal;flex:none;transition:all .3s;background:var(--navy);position:relative;z-index:1}
+.steps .past{color:#C3CEF2;background:none}.steps .past i{background:var(--blue);border-color:var(--blue);color:#fff}.steps .past::before{background:var(--blue)}
+.steps .cur{color:#fff;font-weight:600}.steps .cur i{border-color:var(--yel);color:var(--yel);box-shadow:0 0 0 5px rgba(255,199,44,.14)}
+.help{margin-top:auto;position:relative;z-index:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:16px}
+.help small{display:block;color:#AFC0F5;font-size:12.5px}.help a{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font:600 19px Poppins,sans-serif;margin-top:4px}
+.page{display:flex;flex-direction:column;overflow:hidden;position:relative;min-height:0}
+</style>
+<div class="stage"><div class="app" id="app">
+  <aside class="spine" id="spine" aria-label="Your progress">
+    <div><div class="word">TEXAS<br><span>INJURY</span><br>MONSTER</div><div class="kick">Accident Mode · your case file</div></div>
+    <ol class="steps" id="rail"></ol>
+    <div class="help"><img class="peek" src="tim-head.webp" alt=""><small>Talk to the T.I.M team</small><a href="tel:+17139043390"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFC72C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>713-904-3390</a><small style="margin-top:6px">In an emergency, call 911.</small></div>
+  </aside>
+  <section class="page">
+    <header class="top" id="top" hidden>
+      <div class="tl"><div class="badge"><img src="tim-head.webp" alt=""></div><div><b id="steplbl">Step 1 of 9</b><small id="stepname">Safety</small></div></div>
+      <a class="callb" href="tel:+17139043390" aria-label="Call Texas Injury Monster at 713-904-3390"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>713-904-3390</span></a>
+      <div class="segs" id="segs" aria-hidden="true"></div>
+    </header>
+    <main class="view" id="view" aria-live="polite"></main>
+    <footer class="foot" id="foot" hidden></footer>
+  </section>
+</div></div>
+
+<style>
+.top{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 12px;padding:14px 18px 12px;background:var(--surf);border-bottom:1px solid var(--line)}
+.tl{display:flex;align-items:center;gap:12px}.badge{width:38px;height:38px;border-radius:12px;background:var(--navy);color:var(--yel);display:grid;place-items:center;font:800 12.5px Poppins,sans-serif;flex:none}
+.tl b{display:block;font-size:12.5px;font-weight:600;color:var(--blue)}.tl small{display:block;font:600 15px/1.2 Poppins,sans-serif;color:var(--ink)}
+.callb{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:999px;background:var(--tint);color:var(--tink);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.segs{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.segs i{height:4px;border-radius:4px;background:var(--line);transition:background .4s}.segs i.on{background:var(--blue)}.segs i.cur{background:var(--yel)}
+@media(min-width:900px){.top{background:transparent;border:0;padding:26px 48px 0}.top .tl .badge{display:none}.segs{display:none}}
+@media(max-width:420px){.callb span{display:none}.callb{width:44px;padding:0;justify-content:center}}
+.view{flex:1;overflow-y:auto;overflow-x:hidden;padding:26px 20px 30px;scrollbar-width:thin}
+.inner{max-width:580px;margin:0 auto}
+@media(min-width:900px){.view{padding:18px 48px 36px}}
+.anim>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both}.anim>*:nth-child(2){animation-delay:.04s}.anim>*:nth-child(3){animation-delay:.08s}.anim>*:nth-child(4){animation-delay:.12s}.anim>*:nth-child(n+5){animation-delay:.16s}
+.col{display:flex;flex-direction:column;gap:16px}
+.h{font-size:clamp(26px,5.4vw,34px);line-height:1.1;font-weight:700}.sub{margin:8px 0 0;color:var(--mut);font-size:16px;max-width:46ch}
+.foot{flex:none;padding:12px 18px 18px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
+@media(min-width:900px){.foot{padding:14px 48px 28px}}
+.fin{max-width:580px;margin:0 auto}
+.foot .hint{font-size:13px;color:var(--mut);text-align:center;margin-bottom:10px}
+.row{display:flex;gap:10px}
+.btn{height:56px;border:0;border-radius:16px;font-weight:600;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;transition:transform .14s,opacity .2s,background .2s,box-shadow .2s}
+.btn:active{transform:scale(.98)}
+.btn.pri{flex:1;background:var(--navy);color:#fff;justify-content:space-between;padding:0 8px 0 22px;box-shadow:0 10px 24px rgba(11,26,74,.22)}
+.btn.pri .go{width:40px;height:40px;border-radius:12px;background:var(--yel);color:var(--navy);display:grid;place-items:center}
+.btn.pri[aria-disabled=true]{opacity:.4;cursor:not-allowed;box-shadow:none}
+.btn.back{width:56px;flex:none;background:var(--surf);border:1px solid var(--line);color:var(--ink)}
+.btn.yel{background:var(--yel);color:var(--navy);font:700 17px Poppins,sans-serif;box-shadow:0 12px 28px rgba(255,199,44,.35)}
+.btn.red{background:#D92D20;color:#fff}
+.btn.line{background:transparent;border:1.5px solid rgba(255,255,255,.35);color:#fff}
+.pulse{animation:pulse 2s ease-in-out infinite}@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,45,32,.45)}50%{box-shadow:0 0 0 10px rgba(217,45,32,0)}}
+</style>
+
+<style>
+.hero{position:absolute;inset:0;z-index:5;background:radial-gradient(520px 380px at 105% -5%,rgba(31,91,255,.6),transparent 70%),radial-gradient(420px 300px at -10% 105%,rgba(31,91,255,.28),transparent 70%),var(--navy);color:#fff;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 22px 18px;overflow-y:auto}
+.hero .bar{display:flex;justify-content:space-between;align-items:center;flex:none}
+.tagp{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:#C9D4FA;border:1px solid rgba(255,255,255,.16);padding:6px 11px;border-radius:999px}
+.hbody{flex:1;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:30px;padding:18px 0 14px}
+.hi{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.avatar{width:60px;height:60px;border-radius:18px;flex:none;background:linear-gradient(160deg,#3A73FF,#1235B8);overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,255,255,.15)}
+.avatar svg{width:100%;height:100%;display:block}
+.hi small{display:block;font-size:13px;color:#AFC0F5}.hi b{display:block;font:600 15px Poppins,sans-serif}
+.hero h1{font-size:clamp(34px,9.4vw,54px);line-height:1.02;font-weight:700;color:#fff;letter-spacing:-.025em}
+.hero h1 em{font-style:normal;color:var(--yel)}
+.hero p{margin:14px 0 0;font-size:16px;line-height:1.5;color:#C9D4FA;max-width:40ch}
+.facts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px;border-top:1px solid rgba(255,255,255,.12);padding-top:14px}
+.facts3 div{display:flex;flex-direction:column;gap:2px;padding-right:8px}.facts3 div+div{border-left:1px solid rgba(255,255,255,.12);padding-left:12px}
+.facts3 b{font:600 17px Poppins,sans-serif;color:var(--yel)}.facts3 span{font-size:12.5px;color:#AFC0F5;line-height:1.3}
+.hacts{display:flex;flex-direction:column;gap:10px;flex:none}
+.hacts .row .btn{flex:1;height:50px;font-size:15px}
+.sos{background:rgba(217,45,32,.16);color:#FFB4AB;border:1px solid rgba(255,120,105,.35)}
+.btn.line{background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff}
+.fine{font-size:12px;text-align:center;margin:4px 0 0;color:#8E9CC9}
+.resume{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:14px;height:46px;font-weight:600;cursor:pointer}
+.bigmedal{display:none}
+@media(min-width:900px){.hero{padding:34px 56px 30px}.hbody{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:center}.avatar{display:none}.hi{margin-bottom:18px}
+ .bigmedal{display:block;position:relative;width:min(340px,100%);aspect-ratio:1;justify-self:center;border-radius:50%;background:radial-gradient(circle at 50% 38%,#3A73FF,#1235B8 72%);box-shadow:0 0 0 12px rgba(255,255,255,.05),0 0 0 26px rgba(255,255,255,.025),0 40px 80px rgba(0,0,0,.4)}
+ .bigmedal svg{position:absolute;inset:0;width:100%;height:100%}.hacts{max-width:520px}.fine{text-align:left}}
+@media(max-height:640px){.facts3{display:none}.hbody{gap:18px}}
+</style>
+<style>
+.list{background:var(--surf);border-radius:18px;box-shadow:var(--sh);overflow:hidden}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:15px 16px;min-height:56px;background:transparent;border:0;border-top:1px solid var(--line);cursor:pointer;font-weight:500;font-size:15.5px;line-height:1.35;transition:background .2s,color .2s}
+.list>.opt:first-child{border-top:0}.opt:hover{background:var(--tint)}
+.opt .t{flex:1;display:flex;flex-direction:column;gap:2px}.opt small{font-weight:400;color:var(--mut);font-size:13.5px}
+.opt .ck{width:24px;height:24px;border-radius:50%;border:1.5px solid light-dark(#C5CCE0,#3A4878);flex:none;display:grid;place-items:center;color:transparent;transition:all .25s}
+.opt.on{background:var(--tint);color:var(--tink);font-weight:600}.opt.on .ck{background:var(--blue);border-color:var(--blue);color:#fff;animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+.note{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5}
+.note svg{flex:none;margin-top:3px}.info{background:var(--tint);color:var(--tink)}.warn{background:var(--wbg);color:var(--wink)}.alert{background:var(--rbg);color:var(--rink)}
+.card{background:var(--surf);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--sh)}
+.navy{background:var(--navy);color:#fff;box-shadow:none}.navy h3{font-size:16px;font-weight:600;color:#fff}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:900px){.cases{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.case{display:flex;flex-direction:column;gap:14px;align-items:flex-start;text-align:left;padding:18px 16px;border-radius:20px;background:var(--surf);border:0;box-shadow:var(--sh);cursor:pointer;transition:transform .2s,background .25s,color .25s,box-shadow .25s;min-height:150px}
+.case:hover{transform:translateY(-2px)}.case .ic{width:44px;height:44px;border-radius:14px;background:var(--tint);color:var(--blue);display:grid;place-items:center;transition:all .25s}
+.case b{font:600 15.5px/1.25 Poppins,sans-serif}.case small{font-size:13px;color:var(--mut);line-height:1.35;margin-top:-8px}
+.case{position:relative;border:2px solid transparent}.case.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 14px 30px rgba(31,91,255,.35)}.case.on .ic{background:#fff;color:var(--blue)}.case.on small{color:#DCE6FF}
+.case.on::after{content:"";position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;background:var(--yel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B1A4A' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/13px no-repeat}.case.fresh.on::after{animation:pop .4s cubic-bezier(.2,1.5,.4,1)}
+label.f{display:flex;flex-direction:column;gap:7px;font-weight:600;font-size:13.5px;color:var(--mut)}
+.in{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;height:52px;border:1px solid var(--line);border-radius:14px;padding:0 15px;font-size:16px;font-weight:500;background:var(--surf);color:var(--ink);box-shadow:0 1px 2px rgba(11,26,74,.04);transition:border-color .2s,box-shadow .2s}
+input[type=date].in,input[type=time].in{line-height:52px;text-align:left}
+input[type=date].in::-webkit-date-and-time-value,input[type=time].in::-webkit-date-and-time-value{text-align:left;margin:0}
+label.f{min-width:0}
+.grid2>*{min-width:0}
+@media(max-width:360px){.when{grid-template-columns:minmax(0,1fr)}}
+textarea.in{height:auto;line-height:1.5;min-height:112px;padding:13px 15px;line-height:1.5;resize:vertical}
+.in:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(31,91,255,.14)}
+.qh{display:flex;flex-direction:column;gap:4px}.qh small{font-size:12.5px;font-weight:600;color:var(--blue)}.qh b{font:600 17px/1.35 Poppins,sans-serif}
+.x{display:flex;gap:12px;font-size:14.5px;line-height:1.5;color:#E1E7FB}
+.eyebrow{font-size:13px;font-weight:600;color:var(--blue);margin-bottom:6px}
+</style>
+<style>
+.slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 14px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}
+.list>.slot:first-child{border-top:0}
+.cnt{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 13px Poppins,sans-serif;border:1.5px dashed light-dark(#C5CCE0,#3A4878);color:var(--mut);transition:all .3s}
+.cnt.ok{background:#15803D;border:0;color:#fff}
+.slot b{display:block;font-size:15px;font-weight:600;line-height:1.3}.slot small{display:block;color:var(--mut);font-size:13px}
+.acts{display:flex;gap:6px}
+.up{position:relative;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer;transition:transform .14s,background .2s}
+.up:active{transform:scale(.94)}.up input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.up.cam{background:var(--navy);color:#fff}.up.gal{background:var(--tint);color:var(--tink)}
+.up:focus-within{outline:3px solid var(--yel);outline-offset:2px}
+.thumbs{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.th{position:relative;width:76px;height:76px;flex:none;border-radius:12px;overflow:hidden;background:var(--line)}.th.fresh{animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.th img{width:100%;height:100%;object-fit:cover;display:block}.th button{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(11,26,74,.8);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.meter{display:flex;align-items:center;gap:14px}.meter .trk{flex:1;height:8px;border-radius:8px;background:var(--line);overflow:hidden}.meter .trk i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#5B8BFF);border-radius:8px;transition:width .5s}
+.meter b{font:600 14px Poppins,sans-serif;white-space:nowrap}
+.updoc{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:14px;border:1.5px dashed light-dark(#B9C4E6,#3A4878);color:var(--tink);font-weight:600;cursor:pointer;background:transparent}
+.updoc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.updoc:focus-within{outline:3px solid var(--yel);outline-offset:2px}
+.doc{display:flex;align-items:center;gap:10px;background:var(--tint);border-radius:12px;padding:8px 10px;font-size:14px;font-weight:500}
+.doc span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.doc button{width:30px;height:30px;border:0;border-radius:50%;background:var(--surf);cursor:pointer;display:grid;place-items:center}
+.chip{max-width:100%;overflow-wrap:anywhere;min-height:44px;padding:9px 16px;line-height:1.3;text-align:left;display:inline-flex;align-items:center;gap:8px;border-radius:999px;border:1px solid var(--line);background:var(--surf);font-weight:500;font-size:14.5px;cursor:pointer;transition:all .2s;box-shadow:0 1px 2px rgba(11,26,74,.04)}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;box-shadow:0 6px 16px rgba(31,91,255,.3)}
+.chip.on::before{content:"";width:16px;height:16px;flex:none;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F5BFF' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/11px no-repeat;}
+.chip.fresh.on::before{animation:pop .35s cubic-bezier(.2,1.5,.4,1)}.chip.fresh{animation:tap .4s cubic-bezier(.16,1,.3,1)}@keyframes tap{40%{transform:scale(.96)}}
+.qhelp{font-size:13.5px;color:var(--mut);line-height:1.45}.sep{height:1px;background:var(--line);margin:8px 0}.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.pain{display:flex;justify-content:space-between;align-items:baseline}.pain output{font:700 30px Poppins,sans-serif}
+input[type=range]{width:100%;accent-color:var(--blue);height:30px}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:-6px}
+.check{display:flex;gap:14px;align-items:flex-start;background:var(--surf);border-radius:16px;padding:16px;cursor:pointer;font-size:14px;line-height:1.5;box-shadow:var(--sh)}
+.check input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--blue)}
+.lbl{font-size:13.5px;font-weight:600;color:var(--mut)}
+.rv{display:flex;gap:12px;align-items:center;padding:15px 18px;border-top:1px solid var(--line)}.rv:first-child{border:0}
+.rv div{flex:1}.rv small{display:block;font-size:12.5px;font-weight:600;color:var(--mut)}.rv p{margin:2px 0 0;font-weight:500;font-size:15px;line-height:1.45}
+.ed{border:0;background:transparent;color:var(--blue);font-weight:600;font-size:14px;height:40px;padding:0 6px;cursor:pointer;flex:none}
+</style>
+<style>
+.full{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column}
+.sending{background:radial-gradient(600px 400px at 50% 30%,rgba(31,91,255,.45),transparent 70%),var(--navy);color:#fff;align-items:center;justify-content:center;gap:30px;padding:32px}
+.ring{position:relative;width:116px;height:116px}.ring i{position:absolute;inset:0;border-radius:50%;border:4px solid rgba(255,255,255,.1);border-top-color:var(--yel);animation:spin 1.1s linear infinite}
+.ring b{position:absolute;inset:14px;border-radius:50%;background:rgba(255,255,255,.06);display:grid;place-items:center;font:800 22px Poppins,sans-serif;color:var(--yel)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ss{display:flex;flex-direction:column;gap:14px;width:100%;max-width:300px}.ss div{display:flex;align-items:center;gap:12px;color:#7F8DBB;transition:color .3s}
+.ss div.act,.ss div.ok{color:#fff}.ss i{width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);display:grid;place-items:center;flex:none;transition:all .3s}
+.ss .act i{border:2px solid var(--yel)}.ss .ok i{background:var(--yel);border-color:var(--yel);color:var(--navy)}
+.done{background:var(--bg)}.done .scroller{flex:1;overflow-y:auto}
+.dhead{background:radial-gradient(600px 300px at 90% 0,rgba(31,91,255,.6),transparent 70%),var(--navy);color:#fff;padding:44px 24px 34px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.tick{width:78px;height:78px;border-radius:50%;background:var(--yel);color:var(--navy);display:grid;place-items:center;box-shadow:0 0 0 10px rgba(255,199,44,.16),0 0 0 22px rgba(255,199,44,.06);animation:pop .6s cubic-bezier(.2,1.5,.4,1) both}
+.dhead p{margin:0;color:#D3DCF8;max-width:40ch}
+.ref{font:600 14px Poppins,sans-serif;border:1px solid rgba(255,255,255,.2);padding:8px 16px;border-radius:999px;letter-spacing:.04em}
+.dl{display:flex;gap:14px;align-items:center;padding:14px 18px;border-top:1px solid var(--line)}.dl:first-child{border:0}.dl div{flex:1}.dl b{display:block;font-size:14.5px;font-weight:600;line-height:1.35}.dl small{color:var(--mut);font-size:13px}
+.tag{font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:999px;flex:none;white-space:nowrap;background:var(--tint);color:var(--tink)}.tag.hot{background:light-dark(#FFEADF,#3E1F10);color:light-dark(#8A2C0D,#FFC9A8)}
+.num{width:26px;height:26px;border-radius:50%;background:var(--yel);color:var(--navy);font:700 12px Poppins,sans-serif;display:grid;place-items:center;flex:none}
+.ghostb{background:var(--surf);color:var(--ink);box-shadow:var(--sh)}
+</style>
+
+<style>
+/* Motion: one cinematic language — soft blur-to-focus, long ease-out (cubic-bezier .16,1,.3,1), direction-aware page turns. */
+@keyframes inR{from{opacity:0;transform:translate3d(34px,0,0);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes inL{from{opacity:0;transform:translate3d(-34px,0,0);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes rise{from{opacity:0;transform:translate3d(0,18px,0) scale(.985);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes drift{to{transform:translate3d(-70px,60px,0) scale(1.18)}}
+@keyframes float{50%{transform:translateY(-5px) rotate(-2deg)}}
+@keyframes blink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.08)}}
+@keyframes sheen{0%{transform:translateX(-130%)}28%,100%{transform:translateX(130%)}}
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes glow{50%{box-shadow:0 0 0 9px rgba(255,199,44,.05)}}
+@keyframes ready{0%{box-shadow:0 0 0 0 rgba(31,91,255,.55),0 10px 24px rgba(11,26,74,.22)}100%{box-shadow:0 0 0 16px rgba(31,91,255,0),0 10px 24px rgba(11,26,74,.22)}}
+@keyframes nudge{40%{transform:translateX(5px)}}
+@keyframes ping{from{transform:scale(1);opacity:.7}to{transform:scale(2.3);opacity:0}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes breathe{50%{transform:scale(1.06)}}
+.view .anim>*{animation:inR .65s cubic-bezier(.16,1,.3,1) both}
+.view[data-dir=back] .anim>*{animation-name:inL}
+.view .anim>*:nth-child(2){animation-delay:.06s}.view .anim>*:nth-child(3){animation-delay:.12s}.view .anim>*:nth-child(4){animation-delay:.18s}.view .anim>*:nth-child(5){animation-delay:.24s}.view .anim>*:nth-child(6){animation-delay:.3s}.view .anim>*:nth-child(n+7){animation-delay:.36s}
+.anim .list>*,.anim .wrap>*,.anim .cases>*{animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+.anim .list>*:nth-child(1),.anim .wrap>*:nth-child(1),.anim .cases>*:nth-child(1){animation-delay:.14s}.anim .list>*:nth-child(2),.anim .wrap>*:nth-child(2),.anim .cases>*:nth-child(2){animation-delay:.19s}.anim .list>*:nth-child(3),.anim .wrap>*:nth-child(3),.anim .cases>*:nth-child(3){animation-delay:.24s}.anim .list>*:nth-child(4),.anim .wrap>*:nth-child(4),.anim .cases>*:nth-child(4){animation-delay:.29s}.anim .list>*:nth-child(5),.anim .wrap>*:nth-child(5),.anim .cases>*:nth-child(5){animation-delay:.34s}.anim .list>*:nth-child(n+6),.anim .wrap>*:nth-child(n+6),.anim .cases>*:nth-child(n+6){animation-delay:.39s}
+.anim .meter .trk i{transform-origin:left;animation:grow 1.1s .3s cubic-bezier(.16,1,.3,1) both}
+.hero::before{content:"";position:absolute;width:560px;height:560px;right:-200px;top:-220px;border-radius:50%;background:radial-gradient(circle,rgba(58,115,255,.5),transparent 65%);animation:drift 16s ease-in-out infinite alternate;pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero .bar{animation:rise .9s cubic-bezier(.16,1,.3,1) both}
+.hero .anim>*>*{animation:rise 1s cubic-bezier(.16,1,.3,1) both}.hero .anim>*>*:nth-child(1){animation-delay:.15s}.hero .anim>*>*:nth-child(2){animation-delay:.3s}.hero .anim>*>*:nth-child(3){animation-delay:.45s}.hero .anim>*>*:nth-child(4){animation-delay:.6s}
+.hero .anim>*{animation:none}.hero .bigmedal{animation:rise 1.2s .35s cubic-bezier(.16,1,.3,1) both}
+.hacts>*{animation:rise .9s cubic-bezier(.16,1,.3,1) both}.hacts>*:nth-child(1){animation-delay:.75s}.hacts>*:nth-child(2){animation-delay:.85s}.hacts>*:nth-child(3){animation-delay:.95s}.hacts>*:nth-child(4){animation-delay:1.05s}
+.avatar svg,.hero .bigmedal svg{animation:float 5.5s 1.4s ease-in-out infinite}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 5.5s 2s infinite}
+.btn.yel{position:relative;overflow:hidden;isolation:isolate}.btn.yel::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);transform:translateX(-130%);animation:sheen 5s 1.8s ease-in-out infinite}
+.segs i{position:relative;overflow:hidden}.segs i.cur{background:var(--line)}.segs i.cur::after{content:"";position:absolute;inset:0;background:var(--yel);transform-origin:left;animation:fill .8s .1s cubic-bezier(.16,1,.3,1) both}
+.swap b,.swap small{animation:inR .55s cubic-bezier(.16,1,.3,1) both}.swap small{animation-delay:.06s}
+.view[data-dir=back]~.x,.top.back .swap b,.top.back .swap small{animation-name:inL}
+.steps li{transition:color .5s}.steps i{transition:all .5s cubic-bezier(.16,1,.3,1)}.steps .cur i{animation:glow 2.6s ease-in-out infinite}.steps .past i svg{animation:rise .5s both}
+.btn.pri .go{transition:transform .35s cubic-bezier(.16,1,.3,1)}.btn.pri.ready{animation:ready .9s cubic-bezier(.16,1,.3,1)}.btn.pri.ready .go{animation:nudge .7s .1s cubic-bezier(.16,1,.3,1)}
+.card,.list,.case,.chip,.in{transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s,background .3s,border-color .3s,color .3s}
+@media(hover:hover){.case:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(11,26,74,.1)}.chip:hover{transform:translateY(-1px)}.btn.pri:not([aria-disabled=true]):hover .go{transform:translateX(3px)}.rv:hover,.slot:hover,.dl:hover{background:var(--tint)}.rv,.slot,.dl{transition:background .3s}}
+.case .ic svg{transition:transform .45s cubic-bezier(.16,1,.3,1)}.case.on .ic svg{transform:scale(1.12) rotate(-4deg)}
+label.f{transition:color .3s}label.f:focus-within{color:var(--blue)}
+.note.fresh,.card.fresh{animation:rise .55s cubic-bezier(.16,1,.3,1) both}
+.cnt.ok.fresh{animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
+.sending>*{animation:rise .8s cubic-bezier(.16,1,.3,1) both}.sending>*:nth-child(2){animation-delay:.12s}.sending>*:nth-child(3){animation-delay:.24s}.ring b{animation:breathe 2.4s ease-in-out infinite}
+.ss div{transition:color .4s}.ss .ok i svg{animation:pop .4s cubic-bezier(.2,1.5,.4,1)}
+.dhead>*{animation:rise .9s cubic-bezier(.16,1,.3,1) both}.dhead>*:nth-child(2){animation-delay:.25s}.dhead>*:nth-child(3){animation-delay:.38s}.dhead>*:nth-child(4){animation-delay:.5s}
+.tick{position:relative}.tick::before,.tick::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--yel);animation:ping 1.8s .45s cubic-bezier(.16,1,.3,1) both}.tick::after{animation-delay:.8s}
+.tick path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw .55s .4s cubic-bezier(.65,0,.35,1) forwards}
+.done .anim .list>*{animation-delay:calc(.55s + var(--i,0)*.07s)}
+</style>
+<style>
+/* T.I.M character */
+@keyframes bob{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-2px)}}
+@keyframes land{from{opacity:0;transform:translateY(40px) scale(.9);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes sway{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-1deg)}}
+.avatar{display:grid;place-items:end center}.avatar img{width:112%;height:112%;object-fit:contain;margin-bottom:-14%;animation:bob 5s ease-in-out infinite;transform-origin:50% 90%}
+.badge{overflow:hidden;background:linear-gradient(160deg,#3A73FF,#1235B8)}.badge img{width:118%;margin-top:22%;animation:bob 5s ease-in-out infinite;transform-origin:50% 90%}
+@media(min-width:900px){.bigmedal{border-radius:50%;overflow:visible}.hero .bigmedal img{position:absolute;left:50%;bottom:-6%;height:122%;width:auto;animation:sway 6s 1.4s ease-in-out infinite;filter:drop-shadow(0 24px 30px rgba(0,0,0,.35));transform-origin:50% 100%}}
+.peek{position:absolute;right:12px;top:-50px;width:74px;animation:bob 4.5s ease-in-out infinite;transform-origin:50% 90%}
+.help{position:relative}
+.guide{display:flex;gap:12px;align-items:flex-end}
+.guide img{width:56px;height:56px;flex:none;object-fit:contain;animation:bob 4.2s ease-in-out infinite;transform-origin:50% 90%}
+.guide p{margin:0;background:var(--surf);box-shadow:var(--sh);padding:11px 15px;border-radius:18px 18px 18px 5px;font-size:14.5px;font-weight:500;line-height:1.45;position:relative}
+.ring b img{width:84%;margin-top:10%;animation:bob 2.4s ease-in-out infinite;transform-origin:50% 90%}.ring b{overflow:hidden}
+.timdone{position:relative;height:190px;margin-bottom:-6px}
+.timdone img{height:100%;width:auto;animation:land .9s cubic-bezier(.16,1,.3,1) both,sway 6s 1.2s ease-in-out infinite;transform-origin:50% 100%;filter:drop-shadow(0 18px 24px rgba(0,0,0,.35))}
+.timdone .tick{position:absolute;right:-8px;top:18px;width:46px;height:46px;animation-delay:.6s}
+.timdone .tick::before,.timdone .tick::after{animation-delay:1s}.timdone .tick::after{animation-delay:1.3s}
+.timdone .tick path{animation-delay:.9s}
+
+.avatar,.hi{display:none}
+.bigmedal{display:block;position:relative;order:-1;justify-self:center;width:200px;height:160px}
+.bigmedal::before{content:"";position:absolute;left:50%;bottom:0;width:142px;height:142px;margin-left:-71px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#3A73FF,#1235B8 72%);box-shadow:0 0 0 9px rgba(255,255,255,.05),0 0 0 20px rgba(255,255,255,.025)}
+.hero .bigmedal img{position:absolute;left:50%;bottom:-6px;height:170px;width:auto;transform-origin:50% 100%;translate:-50% 0;animation:sway 6s 1.4s ease-in-out infinite;filter:drop-shadow(0 16px 22px rgba(0,0,0,.35))}
+.hbody{gap:18px}
+@media(max-height:700px){.facts3{display:none}.bigmedal{height:130px}.bigmedal::before{width:116px;height:116px;margin-left:-58px}.hero .bigmedal img{height:138px}}
+@media(min-width:900px){.hi{display:flex}.hbody{gap:56px}.bigmedal{order:2;width:min(340px,100%);height:auto;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 38%,#3A73FF,#1235B8 72%);box-shadow:0 0 0 12px rgba(255,255,255,.05),0 0 0 26px rgba(255,255,255,.025),0 40px 80px rgba(0,0,0,.4)}.bigmedal::before{display:none}.hero .bigmedal img{height:122%;bottom:-6%;margin-left:0;filter:drop-shadow(0 24px 30px rgba(0,0,0,.35))}}
+</style>
+<style>
+/* Case file PDF template — same navy / blue / yellow system as the app, printed on white. */
+.pdfstage{position:fixed;left:-12000px;top:0;width:816px;z-index:-1}
+.pg{width:816px;min-height:1056px;background:#fff;color:#0B1A4A;font:13px/1.5 Inter,sans-serif;display:flex;flex-direction:column;margin-bottom:20px}
+.pg h2{font:600 15px Poppins,sans-serif;margin:0 0 10px;color:#0B1A4A;letter-spacing:-.01em}
+.pg .eb{font:600 10.5px Inter,sans-serif;color:#1F5BFF;margin-bottom:3px}
+.pg .band{background:linear-gradient(120deg,#0B1A4A 0%,#0B1A4A 55%,#1A3FB8 100%);color:#fff;padding:30px 44px 28px;display:flex;align-items:center;gap:20px}
+.pg .band.slim{padding:16px 44px;gap:14px}
+.pg .mark{width:78px;height:78px;border-radius:20px;background:linear-gradient(160deg,#3A73FF,#1235B8);overflow:hidden;flex:none;display:flex;align-items:flex-end;justify-content:center}
+.pg .band.slim .mark{width:42px;height:42px;border-radius:12px}
+.pg .mark img{width:112%;margin-bottom:-12%}
+.pg .wm{font:800 11px/1.02 Poppins,sans-serif;color:#fff;letter-spacing:.02em}.pg .wm span{color:#FFC72C;font-size:13.5px}
+.pg .ttl{font:700 30px/1.08 Poppins,sans-serif;margin-top:8px;letter-spacing:-.02em}
+.pg .meta{font-size:12px;color:#C9D4FA;margin-top:4px}
+.pg .refbox{margin-left:auto;text-align:right}.pg .refbox small{display:block;font-size:10.5px;color:#AFC0F5}
+.pg .ref{display:inline-block;background:#FFC72C;color:#0B1A4A;font:700 15px Poppins,sans-serif;padding:6px 14px;border-radius:999px;margin-top:4px;letter-spacing:.03em}
+.pg .body{padding:26px 44px 10px;flex:1;display:flex;flex-direction:column;gap:20px}
+.pg .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pg .tile{background:#F5F7FB;border-radius:14px;padding:12px 14px}.pg .tile b{display:block;font:600 14px/1.3 Poppins,sans-serif;margin-top:2px}
+.pg .tile.blue{background:#1F5BFF;color:#fff}.pg .tile.blue .eb{color:#DCE6FF}
+.pg .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pg .box{border:1px solid #E6EAF3;border-radius:14px;padding:14px 16px}
+.pg .kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;font-size:12.5px}.pg .kv dt{color:#5B6684}.pg .kv dd{margin:0;font-weight:600}
+.pg .flags{background:#FFF7E0;border-radius:14px;padding:14px 16px}.pg .flags h2{color:#5C4000}
+.pg .flag{display:flex;gap:10px;font-size:12.5px;color:#5C4000;padding:5px 0}.pg .flag i{width:8px;height:8px;border-radius:50%;background:#E8A400;flex:none;margin-top:6px}
+.pg table{width:100%;border-collapse:collapse;font-size:12.5px}.pg th{text-align:left;font-weight:600;color:#5B6684;font-size:11px;padding:0 0 6px;border-bottom:1px solid #E6EAF3}
+.pg td{padding:8px 0;border-bottom:1px solid #EEF1F7;vertical-align:top}.pg td:last-child{text-align:right;white-space:nowrap}
+.pg .tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:#F0F4FF;color:#1E46C8}.pg .tag.hot{background:#FFEADF;color:#8A2C0D}
+.pg .story{background:#F5F7FB;border-radius:14px;padding:14px 16px;white-space:pre-wrap;font-size:13px;line-height:1.6}
+.pg .qa{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #EEF1F7}.pg .qa:last-child{border:0}
+.pg .qn{width:22px;height:22px;border-radius:7px;background:#0B1A4A;color:#FFC72C;font:700 11px Poppins,sans-serif;display:flex;align-items:center;justify-content:center;flex:none}
+.pg .qa p{margin:0;color:#5B6684;font-size:12px}.pg .qa b{display:block;font-size:13.5px;margin-top:1px}.pg .qa .fl{margin-top:5px;font-size:11.5px;color:#5C4000;background:#FFF7E0;border-radius:8px;padding:5px 9px}
+.pg .chips{display:flex;flex-wrap:wrap;gap:6px}.pg .chips span{background:#1F5BFF;color:#fff;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px}
+.pg .painbar{height:8px;border-radius:8px;background:#E6EAF3;overflow:hidden;margin:6px 0 2px}.pg .painbar i{display:block;height:100%;background:linear-gradient(90deg,#1F5BFF,#E8452C)}
+.pg .photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pg .ph{border-radius:14px;overflow:hidden;border:1px solid #E6EAF3}.pg .ph .im{height:236px;background:#F5F7FB center/cover no-repeat}
+.pg .ph div.cap{padding:8px 12px;font-size:11.5px}.pg .ph .cap b{display:block;font-size:12.5px}
+.pg .muted{color:#5B6684}
+.pg .pfoot{margin-top:auto;padding:12px 44px 18px;border-top:1px solid #EEF1F7;background:#fff;display:flex;justify-content:space-between;font-size:10px;color:#8A93AE}
+/* In-app PDF viewer */
+.pdfview{position:absolute;inset:0;z-index:30;background:#2A3358;display:flex;flex-direction:column;animation:rise .45s cubic-bezier(.16,1,.3,1) both}
+.pv-bar{flex:none;display:flex;align-items:center;gap:12px;padding:12px 14px;background:#0B1A4A;color:#fff}
+.pv-ic{width:38px;height:38px;border-radius:10px;background:#E8452C;display:grid;place-items:center;font:700 10px Inter,sans-serif;flex:none}
+.pv-t{flex:1;min-width:0}.pv-t b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pv-t small{color:#AFC0F5;font-size:12px}
+.pv-btn{height:40px;padding:0 14px;border-radius:12px;border:0;background:#FFC72C;color:#0B1A4A;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.pv-x{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
+.pv-note{flex:none;padding:9px 16px;font-size:12.5px;background:#FFF7E0;color:#5C4000;text-align:center}.pv-note.ok{background:#E3F6EA;color:#14532D}.pv-note.bad{background:#FFF1EF;color:#8F1D1D}
+.pv-pages{flex:1;overflow:auto;padding:20px 14px 40px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.pv-pages img{width:100%;max-width:720px;display:block;background:#fff;border-radius:4px;box-shadow:0 12px 30px rgba(0,0,0,.35);animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+.pv-msg{font-size:12.5px;color:#C9D4FA;min-height:1em}
+@media(max-width:480px){.pv-btn span{display:none}.pv-btn{padding:0 12px}}
+</style>
+<script>
+{
+const KEY='tim-accident-mode-v2';
+const FLOW=['start','facts','questions','evidence','people','you','review'];
+const LABEL={start:'Safety & type',facts:'What happened',questions:'Key questions',evidence:'Evidence',people:'Details',you:'About you',review:'Review & send'};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=(d,w=18,sw=2)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  warn:'<path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>', back:'<path d="M19 12H5M11 6l-6 6 6 6"/>', check:'<path d="M5 12l5 5L20 7"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+  cam:'<path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>',
+  gal:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>', file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>', clock:'<circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/>', lock:'<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>', copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  auto:'<path d="M3 13l2-5a2 2 0 0 1 2-1.3h10A2 2 0 0 1 19 8l2 5v5h-3v-2H6v2H3z"/><path d="M3 13h18"/>',
+  truck:'<path d="M2 6h11v10H2zM13 9h4.5L21 13v3h-8z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  rideshare:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7a2.6 2.6 0 0 1 2.6 2.6c0 2-2.6 4.6-2.6 4.6S9.4 11.6 9.4 9.6A2.6 2.6 0 0 1 12 7z"/><path d="M10.5 18.5h3"/>',
+  work:'<path d="M2 18h20M4 18a8 8 0 0 1 16 0"/><path d="M10 10.5V5h4v5.5"/>',
+  slip:'<path d="M3 21h5v-5h5v-5h5V6h3"/><circle cx="9" cy="5" r="1.6"/><path d="M9 7.5l-2 4 3 1.5"/>',
+  dog:'<circle cx="6.5" cy="10" r="1.7"/><circle cx="10.5" cy="6.5" r="1.7"/><circle cx="15" cy="6.5" r="1.7"/><circle cx="18.5" cy="10.5" r="1.7"/><path d="M8 17.5c0-3 2-5.3 4.5-5.3S17 14.5 17 17.5c0 2-2 2.5-4.5 2.5S8 19.5 8 17.5z"/>'
+};
+
+const POL={id:'pol',q:'Did the police come to the scene?',o:['Yes — HPD','Yes — Sheriff or Constable','Yes — DPS / State Trooper','No'],h:'If anyone was hurt or damage looks like $1,000 or more, the investigating officer must file a crash report (CR-3) with TxDOT within 10 days.',w:{'No':'If anyone was hurt or there was major damage, ask the police to make a report. It is key evidence for your claim.'}};
+const FAULT={id:'fault',q:'Do you think you were partly at fault?',o:['No','Maybe a little','Not sure'],h:'In Texas you can still recover if you were partly at fault, as long as it is not more than 50%. Your recovery is reduced by your share.'};
+const GOV='Special deadline: the City of Houston requires a written, sworn notice within 90 days. Other public entities have their own deadlines. Tell T.I.M today.';
+const QUIET='Do not give a recorded statement or sign anything. Let T.I.M talk to them for you.';
+const CASES={
+ auto:{name:'Car accident',sub:'Car, pickup or motorcycle',people:'The other driver',vehicle:true,
+  qs:[{id:'role',q:'What was your role in the crash?',o:['Driver','Passenger','Pedestrian','Cyclist or motorcyclist']},POL,
+   {id:'ins',q:'Did the other driver give you their insurance information?',o:['Yes','They had no insurance','They left the scene'],w:{'They had no insurance':'Your own policy may cover you if you have UM/UIM coverage. Keep your policy handy.','They left the scene':'Hit-and-run: report it to the police as soon as possible. Your UM/UIM coverage may apply.'}},
+   {id:'gov',q:'Was the other vehicle owned by the City, county or state?',o:['Yes','No','Not sure'],h:'For example a police car, a bus or a city truck.',w:{'Yes':GOV}},
+   {id:'talk',q:'Have you talked to any insurance company yet?',o:['No','My own','The other driver’s'],w:{'The other driver’s':QUIET}}],
+  ph:[['dmg','Damage to both vehicles','Every angle, close up and wide'],['ids','Other plate, license and insurance card','Make sure they are readable'],['scene','The scene','Signs, traffic lights, skid marks'],['inj','Your injuries','Today and over the next days']],
+  pt:[['n','Other driver’s name','Full name'],['t','Their phone','(713) 000-0000','tel'],['p','Their license plate','ABC-1234'],['a','Their insurance and policy number','Carrier · policy #'],['rep','Police report number','The officer gives it to you']],
+  tips:['Do not admit fault or apologize at the scene.','Do not sign anything from the other driver’s insurer.','Do not post about the accident on social media.'],
+  next:['Get medical care as soon as possible and keep every receipt.','The CR-3 crash report is usually available from TxDOT about 10 days after the crash. T.I.M can request it for you.','Keep receipts for towing, rental car and medicine.']},
+ truck:{name:'Truck or 18-wheeler',sub:'Semi or commercial vehicle',people:'The truck and the company',vehicle:true,
+  qs:[{id:'dot',q:'Did you get the company name or USDOT number on the door?',o:['Yes, I have a photo','I wrote it down','I did not see it'],h:'The USDOT number on the cab identifies the company responsible and its safety record.'},POL,
+   {id:'said',q:'Did the driver say anything about being tired, rushing or on the phone?',o:['Yes, I wrote it down','They said nothing','I did not talk to them']},
+   {id:'contact',q:'Has the trucking company or its insurer contacted you?',o:['No','Yes'],w:{'Yes':'Trucking companies send investigators fast. '+QUIET}}],
+  ph:[['truck','Truck, trailer and USDOT number','The cab door shows the company and number'],['plates','Truck and trailer plates','They can be different'],['dmg','Your vehicle and the scene','Damage, skid marks, cargo, signs'],['inj','Your injuries','Today and over the next days']],
+  pt:[['n','Truck driver’s name','Full name'],['co','Company and USDOT number','As shown on the cab'],['p','Truck and trailer plates','Both if you can'],['rep','Police report number','The officer gives it to you']],
+  tips:['Do not talk to the trucking company’s investigators.','Do not accept a quick payment. It can close your claim.','Do not send your car to the junkyard before it is inspected.'],
+  next:['Get medical care as soon as possible and keep every receipt.','T.I.M can ask the company to preserve the truck’s “black box” data and the driver’s hours-of-service logs.','The CR-3 crash report is usually available from TxDOT about 10 days after the crash.']},
+ rideshare:{name:'Uber or Lyft',sub:'Passenger, driver or other car',people:'The ride and the drivers',vehicle:true,
+  qs:[{id:'role',q:'What was your role?',o:['Uber/Lyft passenger','Uber/Lyft driver','Driver of another vehicle','Pedestrian or cyclist']},
+   {id:'status',q:'What was the driver’s app status?',o:['Trip in progress, with a passenger','On the way to a pickup','App on, waiting for a ride','App off or not sure'],h:'In Texas, coverage changes with the app status. With a passenger on board, the law requires at least $1 million in coverage.'},
+   POL,
+   {id:'report',q:'Did you report the accident in the app?',o:['Yes','Not yet'],w:{'Not yet':'Take screenshots of the trip, the driver and the receipt before you report it.'}}],
+  ph:[['trip','Trip and driver screenshots','Route, time, receipt, driver profile'],['plates','Vehicles and license plates','Damage from every angle'],['scene','The scene','Signs and traffic lights'],['inj','Your injuries','Today and over the next days']],
+  pt:[['n','Rideshare driver and plate','Name · ABC-1234'],['trip','Trip or receipt number','On the app receipt'],['other','Other driver (if any)','Name, phone and insurance'],['rep','Police report number','The officer gives it to you']],
+  tips:['Do not delete the trip or your chat with the driver.','Do not accept the insurer’s first offer.','Do not post about the accident on social media.'],
+  next:['Keep the trip screenshots and every email from Uber or Lyft.','Get medical care and keep every receipt.','The CR-3 crash report is usually available from TxDOT about 10 days after the crash.']},
+ work:{name:'Workplace injury',sub:'Site, plant or warehouse',people:'Your employer',vehicle:false,
+  qs:[{id:'comp',q:'Does your employer have workers’ compensation insurance?',o:['Yes','No, they do not','Not sure'],h:'In Texas, workers’ comp is optional. If your employer does not carry it, you may be able to sue them directly.'},
+   {id:'told',q:'Have you told your supervisor?',o:['Yes, in writing','Yes, verbally','Not yet'],w:{'Not yet':'Tell your employer within 30 days, preferably in writing, and keep a copy. Otherwise you could lose benefits.','Yes, verbally':'Confirm it in writing too (an email or text works) and keep a copy.'}},
+   {id:'third',q:'Was anyone outside your company involved?',o:['Yes, a contractor or driver','Yes, defective equipment','No or not sure'],h:'If a third party was at fault, you may have a separate claim against them.'},
+   {id:'doc',q:'Have you seen a doctor yet?',o:['Yes, one the company chose','Yes, one I chose','Not yet']}],
+  ph:[['spot','Where it happened and the hazard','Before it is changed or cleaned'],['equip','Equipment, machine or tool','Make and model if visible'],['inj','Your injuries','Today and over the next days'],['rep','Incident report or comp notice','The report or the workplace poster']],
+  pt:[['co','Your employer','Company name'],['sup','Supervisor’s name','Full name'],['ext','Outside company or person involved','Contractor, driver, manufacturer']],
+  tips:['Do not sign a resignation or settlement without a lawyer reviewing it.','Do not say “it was nothing” if you are hurt.','Do not miss medical appointments.'],
+  next:['Tell your employer in writing within 30 days and keep a copy.','If there is workers’ comp, form DWC-041 must be filed within 1 year. T.I.M can help.','Keep your pay stubs to calculate lost wages.']},
+ slip:{name:'Slip and fall',sub:'Store, apartment or street',people:'The business or owner',vehicle:false,
+  qs:[{id:'place',q:'Where did you fall?',o:['Store or restaurant','Apartment or rental property','Parking lot or sidewalk','Government property'],w:{'Government property':GOV}},
+   {id:'cause',q:'What caused the fall?',o:['Wet floor or spill','Hole or uneven surface','Stairs or handrail','Object or poor lighting']},
+   {id:'sign',q:'Was there a warning sign?',o:['No sign','There was a sign','I did not notice'],h:'In Texas it often matters whether the owner knew about the danger and did not fix it or warn people.'},
+   {id:'report',q:'Did you file a report with the manager?',o:['Yes, I have a copy','Yes, but no copy','No'],w:{'No':'If you can, report it today and get the manager’s name and the report number.'}},
+   {id:'cams',q:'Did you see security cameras nearby?',o:['Yes','No','Not sure'],w:{'Yes':'Video is erased quickly. T.I.M can ask the business to preserve it.'}}],
+  ph:[['cause','What caused the fall','Before it gets cleaned up'],['area','The area, signs and cameras','Show if there was no warning sign'],['inj','Your injuries','Today and over the next days'],['shoes','Your shoes','Include the soles']],
+  pt:[['biz','Business and address','Name, street and city'],['mgr','Manager’s name','Who took the report'],['rep','Incident report number','If they gave you one']],
+  tips:['Do not say it was your fault or that you “weren’t looking.”','Do not wash or throw away the shoes and clothes you wore.','Do not sign anything from the business or its insurer.'],
+  next:['Get medical care and keep every receipt.','Keep your shoes and clothes exactly as they were.','T.I.M can ask the business to preserve its security video.']},
+ dog:{name:'Dog bite',sub:'Attack or bite',people:'The dog’s owner',vehicle:false,
+  qs:[{id:'where',q:'Where were you bitten?',o:['On the owner’s property','On the street or in a park','Somewhere else']},
+   {id:'owner',q:'Do you know who owns the dog?',o:['Yes','No, it was loose or a stray']},
+   {id:'before',q:'Has the dog bitten or attacked before?',o:['Yes','No','Not sure'],h:'In Texas it often matters whether the owner knew the dog was dangerous or was careless.'},
+   {id:'reported',q:'Have you reported the bite?',o:['Yes, to 311 / BARC','Yes, to the police','Not yet'],w:{'Not yet':'In Houston, bites are reported by calling 311 (BARC). Texas law requires reporting bites that could transmit rabies.'}},
+   {id:'vax',q:'Is the dog vaccinated against rabies?',o:['Yes','No','Not sure'],w:{'No':'See a doctor today. You may need rabies treatment.','Not sure':'See a doctor today. You may need rabies treatment.'}}],
+  ph:[['wounds','Your wounds','Close up and wide'],['dog','The dog and the owner’s home','Only if you can do it safely'],['place','Where it happened','Fence, gate or open door'],['rep','311 / BARC report','Number or screenshot']],
+  pt:[['n','Owner’s name and phone','Name · (713) 000-0000'],['addr','Owner’s address','Street, number and city'],['dog','Description of the dog','Breed, color and size']],
+  tips:['Do not go near the dog again.','Do not let the owner “handle it” without an official report.','Do not wash or throw away the clothes you wore.'],
+  next:['See a doctor today, even if the wound looks small.','Report the bite to 311 if you have not done so yet.','Photograph your wounds every day while they heal.']}
+};
+const SAFETY=[['ok','I am safe'],['hurt','Someone is hurt'],['road','Still on the road'],['later','It was days ago']];
+const AREAS=['Head','Neck','Back','Shoulders','Arms or hands','Chest','Hips','Legs or knees','Feet','Cuts or wounds','Other'];
+const CARE=['Ambulance','Emergency room','Urgent care or clinic','My own doctor','Not yet'];
+
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date();
+const fresh=()=>({step:'welcome',safety:null,type:null,ans:{},party:{},form:{date:`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`,time:`${pad(now.getHours())}:${pad(now.getMinutes())}`,place:'',city:'Houston, TX',story:'',wit:'',name:'',phone:'',email:''},areas:[],pain:3,care:null,work:null,lang:'English',via:'Phone call',consent:false});
+let lastClick=null,added=null;
+let S=fresh(),photos={},docs=[],lastStep=null,sendIdx=0,timer=null,ref='',draft=null;
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d&&d.step&&FLOW.includes(d.step))draft=d;}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const clear=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
+
+const C=()=>S.type?CASES[S.type]:null;
+const k=id=>S.type+':'+id;
+const fmt=d=>d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+const incident=()=>{const d=new Date(S.form.date+'T12:00:00');return isNaN(d)?null:d};
+const photoCount=()=>{const c=C();return c?c.ph.reduce((n,p)=>n+(photos[k(p[0])]||[]).length,0):0};
+const slotsDone=()=>{const c=C();return c?c.ph.filter(p=>(photos[k(p[0])]||[]).length).length:0};
+const painText=p=>p===0?'No pain':p<=3?'Mild pain':p<=6?'Moderate pain':p<=8?'Severe pain':'Very severe pain';
+
+function deadlines(){
+  const c=C(),d0=incident();if(!c||!d0)return[];
+  const add=(days,yrs)=>{const d=new Date(d0);if(yrs)d.setFullYear(d.getFullYear()+yrs);if(days)d.setDate(d.getDate()+days);return d};
+  const A=id=>S.ans[k(id)],L=[];
+  if(S.type==='dog')L.push({t:'Report the bite to 311 / BARC',d:d0,asap:true});
+  if((S.type==='auto'&&A('gov')==='Yes')||(S.type==='slip'&&A('place')==='Government property'))L.push({t:'Written notice to the City of Houston',d:add(90)});
+  if(S.type==='work'){L.push({t:'Notify your employer in writing',d:add(30)});if(A('comp')!=='No, they do not')L.push({t:'File form DWC-041 (workers’ comp)',d:add(0,1)});}
+  if(c.vehicle)L.push({t:'CR-3 crash report available from TxDOT (approx.)',d:add(10),info:true});
+  L.push({t:'General deadline to file a lawsuit',d:add(0,2)});
+  const today=new Date();
+  return L.sort((a,b)=>a.d-b.d).map(x=>{const days=Math.ceil((x.d-today)/864e5);return{t:x.t,date:x.asap?'As soon as possible':fmt(x.d),left:x.asap?'Today':days<0?(x.info?'Available':'Passed'):days===0?'Today':days===1?'1 day left':days+' days left',hot:x.asap||(!x.info&&days<=30)}});
+}
+
+const opt=(label,on,act,val,sub)=>`<button class="opt${on?' on':''}" data-act="${act}" data-v="${esc(val)}" aria-pressed="${on}"><span class="t">${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="ck">${svg(I.check,14,3)}</span></button>`;
+const note=(cls,icon,text)=>`<div class="note ${cls}">${svg(I[icon],16)}<span>${text}</span></div>`;
+const guide=t=>`<div class="guide"><img src="tim-head.webp" alt=""><p>${t}</p></div>`;
+const head=(t,s)=>`<div><h1 class="h">${t}</h1>${s?`<p class="sub">${s}</p>`:''}</div>`;
+
+
+const V={
+ welcome:()=>`<div class="hero">
+  <div class="bar"><div class="word">TEXAS<br><span>INJURY</span><br>MONSTER</div><div class="tagp">${svg(I.lock,13)}Free &amp; confidential</div></div>
+  <div class="hbody anim">
+   <div>
+    <div class="hi"><div class="avatar"><img src="tim-head.webp" alt=""></div><div><small>Accident Mode</small><b>T.I.M has your back</b></div></div>
+    <h1>Were you just in an <em>accident?</em></h1>
+    <p>Take a breath. We will guide you step by step and send your evidence straight to a lawyer.</p>
+    <div class="facts3"><div><b>5 min</b><span>Seven short steps</span></div><div><b>Photos</b><span>Camera or gallery</span></div><div><b>$0</b><span>No obligation</span></div></div>
+   </div>
+   <div class="bigmedal"><img src="tim-full.webp" alt="T.I.M, the Texas Injury Monster, arms crossed beside a stack of case files"></div>
+  </div>
+  <div class="hacts">
+   <button class="btn yel" data-act="start">Start my case ${svg(I.arrow,20,2.4)}</button>
+   ${draft?`<button class="resume" data-act="resume">Resume where you left off</button>`:''}
+   <div class="row"><a class="btn sos" href="tel:911">${svg(I.warn,17)}Call 911</a><a class="btn line" href="tel:+17139043390">${svg(I.phone,17)}Call T.I.M</a></div>
+   <p class="fine">Not legal advice. Nothing is sent until you choose to send it.</p>
+  </div></div>`,
+ start:()=>{const c=C();return`<div class="col anim">${head('First, are you safe?','Then tell us what kind of accident it was.')}
+  ${guide('Hi, I’m T.I.M. I’ll take it one step at a time with you.')}
+  <div class="wrap">${SAFETY.map(([v,l])=>`<button class="chip${S.safety===v?' on':''}" data-act="safety" data-v="${v}" aria-pressed="${S.safety===v}">${l}</button>`).join('')}</div>
+  ${S.safety==='hurt'?`<div class="card${lastClick&&lastClick.a==='safety'?' fresh':''}" style="background:var(--rbg);box-shadow:none;flex-direction:row;align-items:center;gap:12px"><div style="flex:1;color:var(--rink);font-size:14px"><b style="display:block;font:600 16px Poppins,sans-serif">Call 911 first</b>Get medical help. Your progress is saved on this device.</div><a class="btn red" style="height:48px;padding:0 16px" href="tel:911">Call 911</a></div>`:''}
+  ${S.safety==='road'?note('warn'+(lastClick&&lastClick.a==='safety'?' fresh':''),'warn','If your vehicle can be driven and no one is seriously hurt, Texas law asks you to move it out of the highway lanes. Turn on your hazards and wait away from traffic.'):''}
+  <div class="lbl" style="margin-top:6px">Type of accident</div>
+  <div class="grid2 cases">${Object.entries(CASES).map(([id,x])=>`<button class="case${S.type===id?' on':''}" data-act="type" data-v="${id}" aria-pressed="${S.type===id}"><span class="ic">${svg(I[id],24,1.9)}</span><span style="display:flex;flex-direction:column;gap:10px"><b>${x.name}</b><small>${x.sub}</small></span></button>`).join('')}</div></div>`},
+ facts:()=>{const d=incident(),sol=d?new Date(d):null;if(sol)sol.setFullYear(sol.getFullYear()+2);return`<div class="col anim">${head('What happened?','The date sets your legal deadlines.')}
+  <div class="grid2 when"><label class="f">Date<input class="in" type="date" data-f="date" value="${esc(S.form.date)}"></label><label class="f">Approximate time<input class="in" type="time" data-f="time" value="${esc(S.form.time)}"></label></div>
+  <label class="f">Where did it happen?<input class="in" type="text" data-f="place" placeholder="Address or intersection, city" value="${esc(S.form.place)}"></label>
+  <label class="f">In a few words (optional)<textarea class="in" data-f="story" placeholder="You can use your keyboard’s voice dictation.">${esc(S.form.story)}</textarea></label>
+  ${sol?`<div class="card navy" style="flex-direction:row;align-items:center;gap:14px"><span style="width:44px;height:44px;border-radius:14px;background:var(--yel);color:var(--navy);display:grid;place-items:center;flex:none">${svg(I.cal,21)}</span><div><div style="font-size:12.5px;color:#AFC0F5">General deadline to file a lawsuit</div><div style="font:600 17px Poppins,sans-serif">${fmt(sol)}</div><div style="font-size:12.5px;color:#C9D4FA">Some cases need notice much sooner. We will show yours at the end.</div></div></div>`:''}</div>`},
+ questions:()=>{const c=C(),done=c.qs.filter(q=>S.ans[k(q.id)]).length;return`<div class="col anim">${head('Key questions',`${c.name} · ${done} of ${c.qs.length} answered`)}
+  ${c.qs.map((q,i)=>{const a=S.ans[k(q.id)],w=q.w&&a&&q.w[a];return`<div class="col" style="gap:10px;margin-top:4px"><div class="qh"><small>${a?'Answered':(i+1)+' of '+c.qs.length}</small><b>${esc(q.q)}</b></div><div class="wrap">${q.o.map(o=>`<button class="chip${a===o?' on':''}" data-act="ans" data-v="${esc(q.id+'|'+o)}" aria-pressed="${a===o}">${esc(o)}</button>`).join('')}</div>${q.h?`<div class="qhelp">${esc(q.h)}</div>`:''}${w?note('warn'+(lastClick&&lastClick.a==='ans'&&lastClick.v.split('|')[0]===q.id?' fresh':''),'warn',esc(w)):''}</div>`}).join('')}
+  <div class="card navy" style="margin-top:6px"><h3>What not to do</h3>${c.tips.map(t=>`<div class="x"><span style="color:#FF9A8F;flex:none">${svg(I.x,18,2.4)}</span><span>${esc(t)}</span></div>`).join('')}</div></div>`},
+ evidence:()=>{const c=C(),n=slotsDone();return`<div class="col anim">${head('Your evidence','Take photos now or pick them from your gallery. Originals keep the date, time and place.')}
+  ${guide('Photos are your strongest evidence. Get them before anything is moved or cleaned up.')}
+  <div class="meter" id="meter"><div class="trk"><i style="width:${Math.round(n/c.ph.length*100)}%"></i></div><b>${n} of ${c.ph.length} · ${photoCount()} photos</b></div>
+  <div class="list">${c.ph.map(([id,l,h])=>{const arr=photos[k(id)]||[];return`<div class="slot"><span class="cnt${arr.length?' ok':''}${added&&added.key===k(id)?' fresh':''}">${arr.length||''}</span><div><b>${esc(l)}</b><small>${esc(h)}</small></div>
+   <div class="acts"><label class="up cam" title="Take a photo"><input type="file" accept="image/*" capture="environment" data-ph="${id}" aria-label="Take a photo: ${esc(l)}">${svg(I.cam,19)}</label><label class="up gal" title="Choose from gallery"><input type="file" accept="image/*" multiple data-ph="${id}" aria-label="Choose from gallery: ${esc(l)}">${svg(I.gal,19)}</label></div>
+   ${arr.length?`<div class="thumbs">${arr.map((u,j)=>`<div class="th${added&&added.key===k(id)&&j>=added.from?' fresh':''}"><img src="${u}" alt="${esc(l)} photo ${j+1}"><button data-act="rmph" data-v="${id}|${j}" aria-label="Remove photo">${svg(I.x,12,3)}</button></div>`).join('')}</div>`:''}</div>`}).join('')}</div>
+  ${docs.map((n,j)=>`<div class="doc"><span style="color:var(--blue);flex:none">${svg(I.file)}</span><span>${esc(n)}</span><button data-act="rmdoc" data-v="${j}" aria-label="Remove ${esc(n)}">${svg(I.x,12,3)}</button></div>`).join('')}
+  <label class="updoc"><input type="file" accept="image/*,application/pdf" multiple data-docs="1" aria-label="Upload documents">${svg(I.upload)}Add documents · police report, bills, letters</label></div>`},
+ people:()=>{const c=C();return`<div class="col anim">${head(c.people,'Fill in what you have. T.I.M will find the rest.')}
+  ${c.pt.map(([id,l,ph,t])=>`<label class="f">${esc(l)}<input class="in" type="${t||'text'}" data-p="${id}" placeholder="${esc(ph||'')}" value="${esc(S.party[k(id)]||'')}"></label>`).join('')}
+  <label class="f">Witnesses (optional)<input class="in" type="text" data-f="wit" placeholder="Name and phone" value="${esc(S.form.wit)}"></label></div>`},
+ you:()=>{const p=S.pain;return`<div class="col anim">${head('About you','How you are feeling, and how we can reach you.')}
+  <div class="col" style="gap:10px"><span class="lbl">Where does it hurt?</span><div class="wrap">${AREAS.map(a=>`<button class="chip${S.areas.includes(a)?' on':''}" data-act="area" data-v="${esc(a)}" aria-pressed="${S.areas.includes(a)}">${a}</button>`).join('')}</div></div>
+  <div class="card"><div class="pain"><span class="lbl">Pain level</span><output id="pv">${p}<small style="font:500 15px Inter;color:var(--mut)"> / 10</small></output></div><input type="range" min="0" max="10" step="1" value="${p}" data-pain="1" aria-label="Pain level from 0 to 10"><div class="scale"><span>None</span><span id="pt" style="font-weight:600;color:var(--ink)">${painText(p)}</span><span>Worst</span></div></div>
+  <div class="col" style="gap:10px"><span class="lbl">Medical care so far</span><div class="wrap">${CARE.map(o=>`<button class="chip${S.care===o?' on':''}" data-act="care" data-v="${o}">${o}</button>`).join('')}</div>${S.care==='Not yet'?note('warn'+(lastClick&&lastClick.a==='care'?' fresh':''),'warn','Get medical care soon. Some injuries show up days later, and medical records are key evidence.'):''}</div>
+  <div class="col" style="gap:10px"><span class="lbl">Have you missed work?</span><div class="wrap">${['Yes','No','Not sure yet'].map(o=>`<button class="chip${S.work===o?' on':''}" data-act="work" data-v="${o}">${o}</button>`).join('')}</div></div>
+  <div class="sep"></div>
+  <label class="f">Full name *<input class="in" type="text" autocomplete="name" data-f="name" value="${esc(S.form.name)}"></label>
+  <div class="grid2"><label class="f">Phone *<input class="in" type="tel" autocomplete="tel" data-f="phone" placeholder="(713) 000-0000" value="${esc(S.form.phone)}"></label><label class="f">Email<input class="in" type="email" autocomplete="email" data-f="email" value="${esc(S.form.email)}"></label></div>
+  <div class="col" style="gap:10px"><span class="lbl">Contact me by</span><div class="wrap">${['Phone call','Text','WhatsApp'].map(o=>`<button class="chip${S.via===o?' on':''}" data-act="via" data-v="${o}">${o}</button>`).join('')}${['English','Español'].map(o=>`<button class="chip${S.lang===o?' on':''}" data-act="lang" data-v="${o}">${o}</button>`).join('')}</div></div>
+  <label class="check"><input type="checkbox" data-consent="1" ${S.consent?'checked':''}><span>I agree to the Terms and Privacy Policy and authorize Texas Injury Monster to contact me about my case. This does not create an attorney-client relationship. *</span></label></div>`},
+ review:()=>{const c=C(),n=photoCount(),done=c.qs.filter(q=>S.ans[k(q.id)]).length,filled=c.pt.filter(p=>S.party[k(p[0])]).length,d=incident();
+  const rows=[['Accident',`${c.name} · ${d?fmt(d):'No date'}${S.form.time?' · '+S.form.time:''}`,'start'],['Location',S.form.place||'Not provided','facts'],['Key questions',`${done} of ${c.qs.length} answered`,'questions'],['Evidence',`${n} photos · ${docs.length} documents`,'evidence'],['Details',`${filled} of ${c.pt.length} filled${S.form.wit.trim()?' · witnesses':''}`,'people'],['You',`${S.form.name} · ${S.form.phone} · pain ${S.pain}/10${S.care?' · '+S.care:''}`,'you']];
+  return`<div class="col anim">${head('Review and send','This is the case file your lawyer will receive.')}
+  ${guide('Looks good. Send it over and my team takes it from here.')}
+  <div class="list">${rows.map(([t,v,s])=>`<div class="rv"><div><small>${t}</small><p>${esc(v)}</p></div><button class="ed" data-act="go" data-v="${s}">Edit</button></div>`).join('')}</div>
+  ${n?'':`<div class="note warn" style="flex-direction:column;gap:10px">No photos yet. You can send now and add them later, but early evidence helps your case.<button class="chip on" style="align-self:flex-start" data-act="go" data-v="evidence">Add photos</button></div>`}
+  <button class="btn yel" data-act="send" style="height:60px">${svg(I.send,20,2.2)}Send my case to T.I.M</button>
+  <p style="margin:0;text-align:center;font-size:13px;color:var(--mut);display:flex;gap:6px;justify-content:center;align-items:center">${svg(I.lock,14)}Sent securely and kept confidential.</p></div>`}
+};
+
+function can(){const f=S.form;return{start:!!S.safety&&!!S.type,facts:!!incident()&&!!f.place.trim(),you:!!f.name.trim()&&f.phone.replace(/\D/g,'').length>=10&&S.consent}[S.step]??true}
+const HINT={start:'Answer the safety question and choose the type of accident.',facts:'Add the date and where it happened.',you:'We need your name, a 10-digit phone number and your consent.'};
+function foot(){
+  const f=document.getElementById('foot'),i=FLOW.indexOf(S.step);
+  f.hidden=!(i>-1&&S.step!=='review');if(f.hidden)return;
+  const ok=can(),pop=ok&&okStep===S.step&&wasOk===false;wasOk=ok;okStep=S.step;
+  f.innerHTML=`<div class="fin">${ok?'':`<div class="hint">${HINT[S.step]}</div>`}<div class="row"><button class="btn back" data-act="back" aria-label="Back">${svg(I.back,20,2.2)}</button><button class="btn pri${pop?' ready':''}" data-act="next" aria-disabled="${!ok}"><span>${S.step==='you'?'Review my case':'Continue'}</span><span class="go">${svg(I.arrow,18,2.4)}</span></button></div></div>`;
+}
+function rail(){
+  const i=FLOW.indexOf(S.step),fin=S.step==='done'||S.step==='sending';
+  document.getElementById('rail').innerHTML=FLOW.map((s,j)=>{const st=fin||j<i?'past':j===i?'cur':'';return`<li class="${st}"${j===i?' aria-current="step"':''}><i>${st==='past'?svg(I.check,13,3):j+1}</i>${LABEL[s]}</li>`}).join('');
+  document.getElementById('segs').innerHTML=FLOW.map((s,j)=>`<i class="${j<i?'on':j===i?'cur':''}"></i>`).join('');
+}
+
+function render(){
+  const view=document.getElementById('view'),app=document.getElementById('app'),i=FLOW.indexOf(S.step);
+  const keep=S.step===lastStep?view.scrollTop:0;
+  document.getElementById('top').hidden=i<0;
+  app.querySelectorAll('.full,.hero').forEach(n=>n.remove());
+  rail();
+  view.dataset.dir=dir;
+  if(S.step==='review')loadLibs().catch(()=>{});
+  if(i>-1&&S.step!==lastStep){const tl=document.querySelector('.tl'),tp=document.getElementById('top');tp.classList.toggle('back',dir==='back');tl.classList.remove('swap');void tl.offsetWidth;tl.classList.add('swap');}
+  if(i>-1){document.getElementById('steplbl').textContent=`Step ${i+1} of ${FLOW.length}`;document.getElementById('stepname').textContent=LABEL[S.step];}
+  if(S.step==='welcome'){view.innerHTML='';app.insertAdjacentHTML('beforeend',V.welcome());}
+  else if(S.step==='sending'){view.innerHTML='';app.insertAdjacentHTML('beforeend',`<div class="full sending"><div class="ring"><i></i><b><img src="tim-head.webp" alt=""></b></div><div style="text-align:center"><h2 style="font-size:26px;font-weight:600">Sending your case</h2><div style="color:#B9C6F2;margin-top:6px">Please keep this screen open</div></div><div class="ss">${['Preparing your photos','Organizing your answers','Building your case file PDF','Emailing it to T.I.M'].map((m,j)=>`<div class="${j<sendIdx?'ok':j===sendIdx?'act':''}"><i>${j<sendIdx?svg(I.check,13,3.2):''}</i>${m}</div>`).join('')}</div></div>`);}
+  else if(S.step==='done'){view.innerHTML='';const c=C(),dl=deadlines();
+   app.insertAdjacentHTML('beforeend',`<div class="full done"><div class="scroller"><div class="dhead"><div class="timdone"><img src="tim-full.webp" alt="T.I.M"><div class="tick">${svg(I.check,22,3.4)}</div></div><h1 style="font-size:clamp(28px,6vw,38px);font-weight:700;color:#fff;margin-top:6px">Case received</h1><p>T.I.M has your evidence. Our team will review your case and reach out soon by ${S.via==='Phone call'?'phone':S.via==='Text'?'text message':'WhatsApp'}.</p><div class="ref">Case ${ref}</div></div>
+   <div class="inner col anim" style="padding:24px 20px 28px"><div><div class="eyebrow">Your key dates</div><div class="list">${dl.map((x,n)=>`<div class="dl" style="--i:${n}"><div><b>${x.t}</b><small>${x.date}</small></div><span class="tag${x.hot?' hot':''}">${x.left}</span></div>`).join('')}</div><p style="font-size:13px;color:var(--mut);margin:10px 2px 0">These are general Texas and Houston deadlines. Your lawyer will confirm which ones apply to your case.</p></div>
+   <div class="card navy"><h3>Your next steps</h3>${c.next.map((t,j)=>`<div class="x"><span class="num">${j+1}</span><span>${esc(t)}</span></div>`).join('')}</div>
+   ${PDF?`<button class="btn yel" data-act="pdfopen">${svg(I.file,20)}View case file PDF</button>${PDF.mail==='preview'?`<p style="margin:-4px 0 0;text-align:center;font-size:13px;color:var(--mut)">Preview mode: the PDF was created but not emailed yet.</p>`:''}`:`<div class="note warn">We could not build the PDF on this device. Please call 713-904-3390 so we can take your case by phone.</div>`}
+   <div class="row"><button class="btn ghostb" style="flex:1;font-size:15px" data-act="copy" id="copybtn">${svg(I.copy)}<span>Copy summary</span></button><a class="btn pri" style="flex:1;justify-content:center;padding:0 16px;font-size:15px" href="tel:+17139043390">${svg(I.phone)}713-904-3390</a></div>
+   <button class="ed" style="align-self:center" data-act="restart">Start a new case</button></div></div></div>`);}
+  else{view.innerHTML=`<div class="inner">${V[S.step]()}</div>`;}
+  if(S.step!==lastStep){view.scrollTop=0;}else{view.scrollTop=keep;view.querySelectorAll('.anim').forEach(n=>n.classList.remove('anim'));}
+  if(lastClick&&lastClick.v!=null){const el=[...view.querySelectorAll('[data-act="'+lastClick.a+'"]')].find(n=>n.dataset.v===lastClick.v);if(el)el.classList.add('fresh');}
+  lastClick=null;added=null;
+  lastStep=S.step;foot();
+}
+let dir='fwd',wasOk=null,okStep=null;
+const go=s=>{const a=FLOW.indexOf(S.step),b=FLOW.indexOf(s);dir=(a>-1&&b>-1&&b<a)||s==='welcome'?'back':'fwd';S.step=s;save();render();};
+
+function summary(){
+  const c=C(),d=incident(),L=[`TEXAS INJURY MONSTER — CASE ${ref}`,`Type: ${c.name}`,`Date: ${d?fmt(d):''} ${S.form.time}`,`Location: ${[S.form.place,S.form.city].filter(Boolean).join(', ')}`,`What happened: ${S.form.story||'—'}`,'','KEY QUESTIONS'];
+  c.qs.forEach(q=>L.push(`- ${q.q} ${S.ans[k(q.id)]||'—'}`));
+  L.push('',c.people.toUpperCase());c.pt.forEach(p=>L.push(`- ${p[1]}: ${S.party[k(p[0])]||'—'}`));L.push(`- Witnesses: ${S.form.wit||'—'}`);
+  L.push('','EVIDENCE',`- ${photoCount()} photos, ${docs.length} documents`);c.ph.forEach(p=>L.push(`  · ${p[1]}: ${(photos[k(p[0])]||[]).length}`));
+  L.push('','HEALTH',`- Areas: ${S.areas.join(', ')||'—'}`,`- Pain: ${S.pain}/10`,`- Medical care: ${S.care||'—'}`,`- Missed work: ${S.work||'—'}`);
+  L.push('','CONTACT',`- ${S.form.name} · ${S.form.phone} · ${S.form.email||'no email'} · ${S.lang} · ${S.via}`);
+  return L.join('\n');
+}
+
+/* ---------- Case file PDF ---------- */
+// On the live site, set these two values. emailEndpoint receives a POST (multipart/form-data)
+// with fields: to, subject, case (JSON) and pdf (the file). Your server sends the email.
+const CONFIG={ownerEmail:'',emailEndpoint:''};
+const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+let libsP=null,PDF=null,dlNS=null;
+const loadLibs=()=>libsP||(libsP=Promise.all(LIBS.map(src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{libsP=null;rej(new Error('lib'))};document.head.appendChild(s);}))));
+(async()=>{try{if(window.claude&&window.claude.use)dlNS=await window.claude.use('downloads');}catch(e){dlNS=null}})();
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+function flags(){
+  const c=C(),L=[];
+  if(S.safety==='hurt')L.push('Client reported that someone was hurt at the scene.');
+  if(S.safety==='road')L.push('Client was still on the road or highway when starting the intake.');
+  c.qs.forEach(q=>{const a=S.ans[k(q.id)];if(q.w&&a&&q.w[a])L.push(q.w[a]);});
+  if(S.care==='Not yet')L.push('Client has not received medical care yet.');
+  if(!photoCount())L.push('No photos were submitted with this intake.');
+  return L;
+}
+
+function docPages(){
+  const c=C(),d=incident(),dl=deadlines(),fl=flags(),sub=new Date();
+  const subTxt=sub.toLocaleString('en-US',{month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+  const shots=[];c.ph.forEach(([id,l])=>{const arr=photos[k(id)]||[];arr.forEach((u,j)=>shots.push({u,l,n:`${j+1} of ${arr.length}`}));});
+  const chunks=[];for(let i=0;i<shots.length;i+=6)chunks.push(shots.slice(i,i+6));
+  const total=2+Math.max(chunks.length,docs.length?1:0);
+  const safetyTxt={ok:'Safe',hurt:'Someone was hurt',road:'Still on the road',later:'Accident was days ago'}[S.safety]||'—';
+  const foot=n=>`<div class="pfoot"><span>Texas Injury Monster · 713-904-3390</span><span>Case ${esc(ref)} · Confidential attorney intake · Not legal advice</span><span>Page ${n} of ${total}</span></div>`;
+  const slim=t=>`<div class="band slim"><div class="mark"><img src="tim-head.webp" alt=""></div><div><div class="wm">TEXAS <span>INJURY</span> MONSTER</div><div style="font:600 16px Poppins,sans-serif;margin-top:2px">${t}</div></div><div class="refbox"><span class="ref" style="font-size:12.5px;padding:4px 11px">${esc(ref)}</span></div></div>`;
+  const pages=[];
+  pages.push(`<section class="pg"><div class="band"><div class="mark"><img src="tim-head.webp" alt=""></div><div><div class="wm">TEXAS<br><span>INJURY</span><br>MONSTER</div><div class="ttl">Accident case file</div><div class="meta">Submitted ${esc(subTxt)} through Accident Mode</div></div><div class="refbox"><small>Case number</small><span class="ref">${esc(ref)}</span><small style="margin-top:8px">Confidential</small></div></div>
+   <div class="body">
+    <div class="tiles"><div class="tile blue"><div class="eb">Case type</div><b>${esc(c.name)}</b></div><div class="tile"><div class="eb">Incident date</div><b>${d?esc(fmt(d)):'—'}</b></div><div class="tile"><div class="eb">Evidence</div><b>${photoCount()} photos · ${docs.length} docs</b></div><div class="tile"><div class="eb">Pain level</div><b>${S.pain} / 10</b></div></div>
+    <div class="two"><div class="box"><div class="eb">Client</div><h2>${esc(S.form.name)}</h2><dl class="kv"><dt>Phone</dt><dd>${esc(S.form.phone)}</dd><dt>Email</dt><dd>${esc(S.form.email||'—')}</dd><dt>Contact by</dt><dd>${esc(S.via)}</dd><dt>Language</dt><dd>${esc(S.lang)}</dd></dl></div>
+     <div class="box"><div class="eb">Incident</div><h2>${esc(S.form.place||'Location not provided')}</h2><dl class="kv"><dt>Date and time</dt><dd>${d?esc(fmt(d)):'—'}${S.form.time?' · '+esc(S.form.time):''}</dd><dt>Safety at intake</dt><dd>${esc(safetyTxt)}</dd><dt>Medical care</dt><dd>${esc(S.care||'—')}</dd><dt>Missed work</dt><dd>${esc(S.work||'—')}</dd></dl></div></div>
+    ${fl.length?`<div class="flags"><h2>Attorney flags</h2>${fl.map(f=>`<div class="flag"><i></i><span>${esc(f)}</span></div>`).join('')}</div>`:''}
+    <div><div class="eb">Deadlines</div><h2>Key dates for this case</h2><table><thead><tr><th>Deadline</th><th>Date</th><th style="text-align:right">Status</th></tr></thead><tbody>${dl.map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.date)}</td><td><span class="tag${x.hot?' hot':''}">${esc(x.left)}</span></td></tr>`).join('')}</tbody></table><p class="muted" style="font-size:11px;margin:8px 0 0">General Texas and Houston deadlines calculated from the incident date. Confirm before relying on them.</p></div>
+    <div><div class="eb">In the client’s words</div><h2>What happened</h2><div class="story">${esc(S.form.story||'The client did not add a description.')}</div></div>
+   </div>${foot(1)}</section>`);
+  const filled=c.pt.map(([id,l])=>[l,S.party[k(id)]||'—']);
+  pages.push(`<section class="pg">${slim('Answers and details')}<div class="body">
+    <div><div class="eb">${esc(c.name)}</div><h2>Key questions</h2>${c.qs.map((q,i)=>{const a=S.ans[k(q.id)];const w=q.w&&a&&q.w[a];return`<div class="qa"><span class="qn">${i+1}</span><div style="flex:1"><p>${esc(q.q)}</p><b>${esc(a||'Not answered')}</b>${w?`<div class="fl">${esc(w)}</div>`:''}</div></div>`}).join('')}</div>
+    <div class="two"><div class="box"><div class="eb">Other party</div><h2>${esc(c.people)}</h2><dl class="kv">${filled.map(([l,v])=>`<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join('')}<dt>Witnesses</dt><dd>${esc(S.form.wit||'—')}</dd></dl></div>
+     <div class="box"><div class="eb">Health</div><h2>Injuries reported</h2><div class="chips">${S.areas.length?S.areas.map(a=>`<span>${esc(a)}</span>`).join(''):'<em class="muted">No areas marked</em>'}</div><div style="margin-top:12px" class="muted">Pain level ${S.pain} / 10 · ${esc(painText(S.pain))}</div><div class="painbar"><i style="width:${S.pain*10}%"></i></div><dl class="kv" style="margin-top:10px"><dt>Medical care</dt><dd>${esc(S.care||'—')}</dd><dt>Missed work</dt><dd>${esc(S.work||'—')}</dd></dl></div></div>
+    ${!chunks.length?`<div class="box"><div class="eb">Evidence</div><h2>Photos</h2><p class="muted" style="margin:0">No photos were submitted. Ask the client to send them as soon as possible.</p></div>`:''}
+   </div>${foot(2)}</section>`);
+  const docList=docs.length?`<div class="box"><div class="eb">Attachments named by the client</div><h2>Documents (${docs.length})</h2>${docs.map(n=>`<div style="padding:4px 0;border-bottom:1px solid #EEF1F7">${esc(n)}</div>`).join('')}<p class="muted" style="font-size:11px;margin:8px 0 0">Document files travel with the submission, not inside this PDF.</p></div>`:'';
+  const ev=chunks.length?chunks:[[]];
+  if(chunks.length||docs.length)ev.forEach((ch,i)=>{pages.push(`<section class="pg">${slim(`Evidence${ev.length>1?` · ${i+1} of ${ev.length}`:''}`)}<div class="body">
+    ${ch.length?`<div class="photos">${ch.map(p=>`<div class="ph"><div class="im" style="background-image:url('${p.u}')"></div><div class="cap"><b>${esc(p.l)}</b><span class="muted">Photo ${esc(p.n)}</span></div></div>`).join('')}</div>`:''}
+    ${i===ev.length-1?docList:''}</div>${foot(3+i)}</section>`);});
+  return pages;
+}
+
+async function buildPdf(onStep){
+  await loadLibs();onStep&&onStep(1);
+  const stage=document.createElement('div');stage.className='pdfstage';stage.innerHTML=docPages().join('');document.body.appendChild(stage);
+  try{
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    await Promise.all([...stage.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):null));
+    onStep&&onStep(2);
+    const imgs=[];let pdf=null;
+    for(const pg of stage.querySelectorAll('.pg')){
+      const cv=await window.html2canvas(pg,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true});
+      const url=cv.toDataURL('image/jpeg',0.86),h=612*cv.height/cv.width;imgs.push(url);
+      if(!pdf)pdf=new window.jspdf.jsPDF({unit:'pt',format:[612,h],orientation:'portrait',compress:true});else pdf.addPage([612,h],'portrait');
+      pdf.addImage(url,'JPEG',0,0,612,h,undefined,'FAST');
+    }
+    pdf.setProperties({title:`Texas Injury Monster case ${ref}`,subject:`${C().name} — ${S.form.name}`,author:'Texas Injury Monster Accident Mode'});
+    const blob=pdf.output('blob');
+    return{blob,imgs,name:`TIM-case-${ref.replace('TIM-','')}.pdf`};
+  }finally{stage.remove();}
+}
+
+async function emailPdf(file){
+  if(!CONFIG.emailEndpoint)return'preview';
+  try{
+    const fd=new FormData();fd.append('to',CONFIG.ownerEmail);fd.append('subject',`New case ${ref} — ${C().name} — ${S.form.name}`);
+    fd.append('case',JSON.stringify({ref,type:S.type,form:S.form,answers:S.ans,party:S.party,areas:S.areas,pain:S.pain,care:S.care,work:S.work,lang:S.lang,via:S.via,docs}));
+    fd.append('pdf',file.blob,file.name);
+    const r=await fetch(CONFIG.emailEndpoint,{method:'POST',body:fd});return r.ok?'sent':'failed';
+  }catch(e){return'failed'}
+}
+
+function openViewer(){
+  const app=document.getElementById('app');app.querySelector('.pdfview')?.remove();
+  if(!PDF)return;
+  const mb=(PDF.blob.size/1048576).toFixed(1);
+  const note=PDF.mail==='sent'?`<div class="pv-note ok">Emailed to the T.I.M inbox.</div>`:PDF.mail==='failed'?`<div class="pv-note bad">The email could not be sent. Please call 713-904-3390.</div>`:`<div class="pv-note">Preview mode: this PDF was created but not emailed. On the live site it is sent automatically to the T.I.M inbox.</div>`;
+  app.insertAdjacentHTML('beforeend',`<div class="pdfview" role="dialog" aria-label="Case file PDF"><div class="pv-bar"><div class="pv-ic">PDF</div><div class="pv-t"><b>${esc(PDF.name)}</b><small>${PDF.imgs.length} pages · ${mb} MB</small><div class="pv-msg" id="pvmsg"></div></div><button class="pv-btn" data-act="pdfsave">${svg(I.upload,16)}<span>Download</span></button><button class="pv-x" data-act="pdfclose" aria-label="Close">${svg(I.x,16,2.4)}</button></div>${note}<div class="pv-pages">${PDF.imgs.map((u,i)=>`<img src="${u}" alt="Page ${i+1} of the case file" style="animation-delay:${Math.min(i,4)*.08}s">`).join('')}</div></div>`);
+}
+
+async function savePdf(){
+  const msg=document.getElementById('pvmsg');if(!PDF)return;
+  if(dlNS){try{await dlNS.save({filename:PDF.name,data:PDF.blob});if(msg)msg.textContent='Saved.';}catch(e){if(msg)msg.textContent=e&&e.code==='declined'?'Download cancelled.':'Download is not available here.';}return;}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(PDF.blob);a.download=PDF.name;document.body.appendChild(a);a.click();a.remove();}catch(e){if(msg)msg.textContent='Download is not available here.';}
+}
+
+async function submitCase(){
+  ref='TIM-'+Math.random().toString(36).slice(2,8).toUpperCase();
+  S.step='sending';sendIdx=0;PDF=null;render();
+  const step=i=>{sendIdx=i;if(S.step==='sending')render();};
+  try{
+    const t0=Date.now();
+    const file=await buildPdf(step);
+    step(3);await wait(Math.max(0,1600-(Date.now()-t0)));
+    file.mail=await emailPdf(file);PDF=file;
+    step(4);await wait(450);
+  }catch(e){PDF=null;}
+  S.step='done';clear();render();
+  if(PDF)setTimeout(openViewer,900);
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;lastClick={a,v};added=null;
+  if(a==='start'){S=fresh();photos={};docs=[];draft=null;clear();go('start');}
+  else if(a==='resume'){S=Object.assign(fresh(),draft);draft=null;render();}
+  else if(a==='safety'){S.safety=v;save();render();}
+  else if(a==='type'){S.type=v;save();render();}
+  else if(a==='ans'){const[id,o]=v.split('|');S.ans[k(id)]=o;save();render();}
+  else if(a==='area'){S.areas=S.areas.includes(v)?S.areas.filter(x=>x!==v):S.areas.concat(v);save();render();}
+  else if(a==='care'){S.care=v;save();render();}
+  else if(a==='work'){S.work=v;save();render();}
+  else if(a==='lang'){S.lang=v;save();render();}
+  else if(a==='via'){S.via=v;save();render();}
+  else if(a==='rmph'){const[id,j]=v.split('|');const key=k(id);photos[key]=(photos[key]||[]).filter((_,x)=>x!==+j);render();}
+  else if(a==='rmdoc'){docs.splice(+v,1);render();}
+  else if(a==='go'){go(v);}
+  else if(a==='back'){const i=FLOW.indexOf(S.step);go(i<=0?'welcome':FLOW[i-1]);}
+  else if(a==='next'){if(!can())return;const i=FLOW.indexOf(S.step);if(i<FLOW.length-1)go(FLOW[i+1]);}
+  else if(a==='send'){submitCase();}
+  else if(a==='pdfopen'){openViewer();}
+  else if(a==='pdfclose'){document.querySelector('.pdfview')?.remove();}
+  else if(a==='pdfsave'){savePdf();}
+  else if(a==='copy'){const t=summary(),lbl=document.querySelector('#copybtn span');Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>{lbl.textContent='Copied';},()=>{lbl.textContent='Copy not available';});}
+  else if(a==='restart'){S=fresh();photos={};docs=[];clear();go('welcome');}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.f){S.form[t.dataset.f]=t.value;save();foot();}
+  else if(t.dataset.p){S.party[k(t.dataset.p)]=t.value;save();}
+  else if(t.dataset.pain){S.pain=+t.value;document.getElementById('pv').firstChild.textContent=t.value;document.getElementById('pt').textContent=painText(S.pain);save();}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.ph){const key=k(t.dataset.ph);added={key,from:(photos[key]||[]).length};const urls=[...t.files].map(f=>URL.createObjectURL(f));photos[key]=(photos[key]||[]).concat(urls);t.value='';render();}
+  else if(t.dataset.docs){docs=docs.concat([...t.files].map(f=>f.name));t.value='';render();}
+  else if(t.dataset.consent){S.consent=t.checked;save();foot();}
+  else if(t.dataset.f==='date'&&S.step==='facts'){render();}
+});
+render();
+}
+</script>
+</body>
+</html>
